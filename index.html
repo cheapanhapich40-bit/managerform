@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ផ្ទាំងអេក្រង់ App និងលំហូរផ្ទាំងអេក្រង់ (Navigation Diagram)</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --primary-light: #eef2ff;
+            --secondary: #0ea5e9;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-studio: #f1f5f9;
+            --bg-panel: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --font-khmer: 'Kantumruy Pro', 'Noto Sans Khmer', 'Battambang', 'Khmer OS System', system-ui, -apple-system, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-khmer);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-studio);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Top Studio Header */
+        .studio-header {
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+        }
+
+        .brand-title h1 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-main);
+            line-height: 1.3;
+        }
+
+        .brand-title p {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .view-switcher {
+            display: flex;
+            background: var(--bg-studio);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            gap: 4px;
+        }
+
+        .view-btn {
+            border: none;
+            background: transparent;
+            padding: 8px 14px;
+            border-radius: 9px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .view-btn.active {
+            background: var(--bg-panel);
+            color: var(--primary);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        .view-btn:hover:not(.active) {
+            color: var(--text-main);
+        }
+
+        /* Main Workspace Layout */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 410px;
+            min-height: calc(100vh - 67px);
+        }
+
+        .workspace.grid-mode {
+            grid-template-columns: 1fr;
+        }
+
+        /* Left Side: Navigation Diagram Canvas */
+        .diagram-panel {
+            position: relative;
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+            background-size: 22px 22px;
+            overflow: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .diagram-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
+            padding: 12px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+        }
+
+        .legend-items {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .legend-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* Flowchart Board */
+        .flow-scroll-wrapper {
+            flex: 1;
+            overflow: auto;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 10px 4px 30px;
+        }
+
+        .flow-board {
+            position: relative;
+            width: 920px;
+            height: 670px;
+            min-width: 920px;
+            min-height: 670px;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px dashed #cbd5e1;
+            border-radius: 20px;
+        }
+
+        .flow-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .flow-edge {
+            fill: none;
+            stroke: #94a3b8;
+            stroke-width: 2.2;
+            transition: all 0.25s ease;
+        }
+
+        .flow-edge.dashed {
+            stroke-dasharray: 5, 5;
+        }
+
+        .flow-edge.active-out {
+            stroke: var(--primary);
+            stroke-width: 3.2;
+            filter: drop-shadow(0 0 4px rgba(79, 70, 229, 0.35));
+        }
+
+        .flow-edge.active-in {
+            stroke: var(--success);
+            stroke-width: 3;
+        }
+
+        .edge-label-pill {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            z-index: 2;
+            white-space: nowrap;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            pointer-events: none;
+        }
+
+        .edge-label-pill.highlight {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Diagram Nodes */
+        .flow-node {
+            position: absolute;
+            width: 195px;
+            background: #ffffff;
+            border: 2px solid var(--border-color);
+            border-radius: 14px;
+            padding: 10px 12px;
+            cursor: pointer;
+            z-index: 3;
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+            user-select: none;
+        }
+
+        .flow-node:hover {
+            transform: translateY(-3px);
+            border-color: #818cf8;
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.12);
+        }
+
+        .flow-node.active {
+            border-color: var(--primary);
+            background: #f5f7ff;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.16), 0 12px 24px rgba(79, 70, 229, 0.16);
+            transform: translateY(-2px);
+        }
+
+        .node-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .node-step {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .node-step.auth { background: #fef3c7; color: #b45309; }
+        .node-step.core { background: #dcfce7; color: #15803d; }
+        .node-step.sub  { background: #e0f2fe; color: #0369a1; }
+
+        .node-title {
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 2px;
+        }
+
+        .node-sub {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            line-height: 1.35;
+        }
+
+        /* Right Side: Interactive Phone Simulator */
+        .simulator-panel {
+            background: var(--bg-panel);
+            border-left: 1px solid var(--border-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 14px;
+        }
+
+        .sim-info-bar {
+            width: 100%;
+            max-width: 350px;
+            background: var(--bg-studio);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid var(--border-color);
+        }
+
+        .sim-info-bar span {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .sim-info-bar strong {
+            font-size: 0.84rem;
+            color: var(--primary);
+        }
+
+        /* Realistic Mobile Phone Frame */
+        .phone-chassis {
+            width: 344px;
+            height: 690px;
+            background: #1e293b;
+            border-radius: 46px;
+            padding: 12px;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.28), inset 0 0 0 2px #475569;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .phone-screen {
+            flex: 1;
+            background: #f8fafc;
+            border-radius: 35px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Phone Status Bar & Dynamic Island */
+        .phone-status-bar {
+            height: 36px;
+            padding: 8px 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-main);
+            z-index: 20;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .phone-status-bar.light-text {
+            color: #ffffff;
+        }
+
+        .dynamic-island {
+            width: 88px;
+            height: 22px;
+            background: #0f172a;
+            border-radius: 999px;
+            position: absolute;
+            left: 50%;
+            top: 8px;
+            transform: translateX(-50%);
+        }
+
+        /* Screen Viewport Container */
+        .app-viewport {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            scrollbar-width: none;
+        }
+        .app-viewport::-webkit-scrollbar { display: none; }
+
+        /* Phone Home Indicator */
+        .phone-home-bar {
+            height: 20px;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            z-index: 20;
+        }
+        .phone-home-pill {
+            width: 115px;
+            height: 4px;
+            background: #94a3b8;
+            border-radius: 999px;
+            opacity: 0.6;
+        }
+
+        /* App UI Components */
+        .app-header {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #ffffff;
+            border-bottom: 1px solid #f1f5f9;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .app-back-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text-main);
+            transition: background 0.15s;
+        }
+        .app-back-btn:hover { background: #e2e8f0; }
+
+        .app-btn {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: none;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.15s, opacity 0.15s;
+        }
+        .app-btn:active { transform: scale(0.98); }
+        .app-btn-primary {
+            background: linear-gradient(135deg, var(--primary), #6366f1);
+            color: white;
+            box-shadow: 0 6px 14px rgba(79, 70, 229, 0.25);
+        }
+        .app-btn-outline {
+            background: white;
+            color: var(--primary);
+            border: 1.5px solid var(--primary);
+        }
+        .app-btn-danger {
+            background: #fef2f2;
+            color: var(--danger);
+            border: 1px solid #fecaca;
+        }
+
+        .app-input-group {
+            margin-bottom: 12px;
+            text-align: left;
+        }
+        .app-input-group label {
+            display: block;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+        .app-input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            font-size: 0.84rem;
+            color: var(--text-main);
+            outline: none;
+        }
+        .app-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+        }
+
+        .app-card {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 13px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+            transition: transform 0.15s, border-color 0.15s;
+        }
+        .app-card.clickable { cursor: pointer; }
+        .app-card.clickable:hover {
+            border-color: #a5b4fc;
+            transform: translateY(-1px);
+        }
+
+        /* Bottom Navigation Bar inside Phone */
+        .app-bottom-nav {
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            padding: 8px 6px 6px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .nav-tab {
+            border: none;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            padding: 4px 2px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 0.68rem;
+            font-weight: 600;
+            transition: color 0.15s, background 0.15s;
+        }
+
+        .nav-tab.active {
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        /* All Screens Gallery View */
+        .gallery-container {
+            display: none;
+            padding: 28px;
+            max-width: 1440px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        .gallery-container.active { display: block; }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 24px;
+            margin-top: 20px;
+        }
+
+        .gallery-item {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.1);
+        }
+
+        .mini-phone {
+            width: 268px;
+            height: 510px;
+            background: #f8fafc;
+            border: 6px solid #1e293b;
+            border-radius: 28px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            margin: 12px 0;
+            position: relative;
+        }
+
+        .mini-phone-body {
+            flex: 1;
+            overflow-y: auto;
+            scrollbar-width: none;
+            font-size: 0.92em;
+        }
+        .mini-phone-body::-webkit-scrollbar { display: none; }
+
+        /* Toast Notification */
+        .studio-toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: #0f172a;
+            color: #ffffff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            opacity: 0;
+            transition: all 0.28s ease;
+            pointer-events: none;
+        }
+        .studio-toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 1024px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+            .simulator-panel {
+                border-left: none;
+                border-top: 1px solid var(--border-color);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation Bar -->
+    <header class="studio-header">
+        <div class="brand-box">
+            <div class="brand-logo">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="5" y="2" width="14" height="20" rx="3"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+            </div>
+            <div class="brand-title">
+                <h1>ប្រព័ន្ធផ្ទាំងអេក្រង់ App និងលំហូរផ្ទាំងអេក្រង់</h1>
+                <p>កម្មវិធីគ្រប់គ្រងការសិក្សា (EduKhmer Mobile UI/UX Flow)</p>
+            </div>
+        </div>
+
+        <div class="view-switcher">
+            <button class="view-btn active" id="btnViewFlow" onclick="switchWorkspaceMode('flow')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="6" cy="6" r="3"></circle>
+                    <circle cx="18" cy="18" r="3"></circle>
+                    <path d="M8.5 7.5L15.5 16.5"></path>
+                    <circle cx="18" cy="6" r="3"></circle>
+                </svg>
+                លំហូរ និងអេក្រង់ផ្ទាល់
+            </button>
+            <button class="view-btn" id="btnViewGrid" onclick="switchWorkspaceMode('grid')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
+                មើលផ្ទាំងអេក្រង់ទាំងអស់ (៩ ផ្ទាំង)
+            </button>
+        </div>
+    </header>
+
+    <!-- Mode 1: Interactive Flow Diagram + Live Mobile Simulator -->
+    <main class="workspace" id="mainWorkspace">
+        <!-- Left: Navigation Diagram (លំហូរផ្ទាំងអេក្រង់) -->
+        <section class="diagram-panel">
+            <div class="diagram-toolbar">
+                <div>
+                    <strong style="font-size: 0.92rem; color: var(--text-main);">ដ្យាក្រាមលំហូរផ្ទាំងអេក្រង់ (Navigation Diagram)</strong>
+                    <p style="font-size: 0.76rem; color: var(--text-muted);">ចុចលើប្រអប់ផ្ទាំងណាមួយ ដើម្បីមើលផ្លូវតភ្ជាប់ និងសាកល្បងអេក្រង់នៅខាងស្តាំ</p>
+                </div>
+                <div class="legend-items">
+                    <div class="legend-badge"><span class="dot" style="background: #4f46e5;"></span> ផ្ទាំងចាប់ផ្តើម</div>
+                    <div class="legend-badge"><span class="dot" style="background: #f59e0b;"></span> គណនី/សុវត្ថិភាព</div>
+                    <div class="legend-badge"><span class="dot" style="background: #10b981;"></span> ផ្ទាំងមេ (Bottom Nav)</div>
+                    <div class="legend-badge"><span class="dot" style="background: #0ea5e9;"></span> ផ្ទាំងលម្អិត</div>
+                </div>
+            </div>
+
+            <div class="flow-scroll-wrapper">
+                <div class="flow-board" id="flowBoard">
+                    <!-- SVG Connector Lines -->
+                    <svg class="flow-svg" id="flowSvg" viewBox="0 0 920 670">
+                        <defs>
+                            <marker id="arrow-default" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                <path d="M0,0 L8,4 L0,8 Z" fill="#94a3b8"></path>
+                            </marker>
+                            <marker id="arrow-out" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                <path d="M0,0 L8,4 L0,8 Z" fill="#4f46e5"></path>
+                            </marker>
+                            <marker id="arrow-in" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                <path d="M0,0 L8,4 L0,8 Z" fill="#10b981"></path>
+                            </marker>
+                        </defs>
+                        <!-- Paths injected via JS -->
+                    </svg>
+                    <!-- Edge Labels & Nodes injected via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Right: Interactive Mobile Screen Preview -->
+        <aside class="simulator-panel">
+            <div class="sim-info-bar">
+                <span>អេក្រង់បច្ចុប្បន្ន៖</span>
+                <strong id="activeScreenLabel">១. ផ្ទាំងចាប់ផ្តើម (Splash)</strong>
+            </div>
+
+            <div class="phone-chassis">
+                <div class="phone-screen">
+                    <div class="phone-status-bar" id="phoneStatusBar">
+                        <span>9:41</span>
+                        <div class="dynamic-island"></div>
+                        <div style="display:flex; align-items:center; gap:5px;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C7.5 3 3.4 4.8 0.4 7.7L12 21.5L23.6 7.7C20.6 4.8 16.5 3 12 3Z"/></svg>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="18" height="12" rx="2"/><rect x="21" y="10" width="2" height="4" rx="1"/></svg>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Screen Render Container -->
+                    <div class="app-viewport" id="appViewport"></div>
+
+                    <div class="phone-home-bar">
+                        <div class="phone-home-pill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <p style="font-size: 0.76rem; color: var(--text-muted); text-align: center; max-width: 320px;">
+                💡 គន្លឹះ៖ អ្នកអាចចុចប៊ូតុងនៅក្នុងអេក្រង់ទូរស័ព្ទខាងលើដោយផ្ទាល់ ដើម្បីសាកល្បងលំហូរដូច App ពិត!
+            </p>
+        </aside>
+    </main>
+
+    <!-- Mode 2: All 9 App Screens Overview Grid -->
+    <section class="gallery-container" id="galleryContainer">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+            <div>
+                <h2 style="font-size: 1.25rem; font-weight: 700;">ទិដ្ឋភាពផ្ទាំងអេក្រង់ទាំង ៩ នៃកម្មវិធី (All App Screens)</h2>
+                <p style="font-size: 0.85rem; color: var(--text-muted);">ចុចលើផ្ទាំងណាមួយ ដើម្បីបើកសាកល្បងក្នុងទម្រង់អន្តរកម្ម</p>
+            </div>
+            <button class="app-btn app-btn-primary" style="width:auto; padding:10px 18px;" onclick="switchWorkspaceMode('flow')">
+                ត្រឡប់ទៅដ្យាក្រាមលំហូរ
+            </button>
+        </div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+    <div class="studio-toast" id="studioToast"></div>
+
+    <script>
+        // ==========================================
+        // 1. DATA DEFINITIONS: SCREENS & FLOW EDGES
+        // ==========================================
+        const SCREENS = [
+            {
+                id: 'splash',
+                step: '១. ចាប់ផ្តើម',
+                type: 'start',
+                title: 'ផ្ទាំងចាប់ផ្តើម (Splash)',
+                sub: 'បង្ហាញ Logo និងណែនាំកម្មវិធី',
+                x: 35, y: 45,
+                darkStatus: true
+            },
+            {
+                id: 'login',
+                step: '២. ចូលប្រព័ន្ធ',
+                type: 'auth',
+                title: 'ចូលប្រើប្រាស់ (Login)',
+                sub: 'បញ្ចូលលេខទូរស័ព្ទ ឬអ៊ីមែល',
+                x: 35, y: 245,
+                darkStatus: false
+            },
+            {
+                id: 'forgot',
+                step: '២.១ សុវត្ថិភាព',
+                type: 'auth',
+                title: 'ភ្លេចពាក្យសម្ងាត់',
+                sub: 'ផ្ញើលេខកូដ OTP កំណត់ឡើងវិញ',
+                x: 35, y: 470,
+                darkStatus: false
+            },
+            {
+                id: 'home',
+                step: '៣. ផ្ទាំងមេ',
+                type: 'core',
+                title: 'ផ្ទាំងដើម (Dashboard)',
+                sub: 'សង្ខេបការសិក្សា និងម៉ឺនុយរហ័ស',
+                x: 355, y: 245,
+                darkStatus: true
+            },
+            {
+                id: 'notifications',
+                step: '៣.១ ដំណឹង',
+                type: 'sub',
+                title: 'ការជូនដំណឹង',
+                sub: 'ប្រកាសព័ត៌មាន និងកិច្ចការថ្មី',
+                x: 355, y: 45,
+                darkStatus: false
+            },
+            {
+                id: 'courses',
+                step: '៤. មេរៀន',
+                type: 'core',
+                title: 'មុខវិជ្ជា / មេរៀន',
+                sub: 'បញ្ជីមុខវិជ្ជា និងវឌ្ឍនភាពសិក្សា',
+                x: 680, y: 55,
+                darkStatus: false
+            },
+            {
+                id: 'lesson_detail',
+                step: '៤.១ លម្អិត',
+                type: 'sub',
+                title: 'លម្អិតមេរៀន & វីដេអូ',
+                sub: 'ទស្សនាវីដេអូ ឯកសារ និងតេស្ត',
+                x: 680, y: 225,
+                darkStatus: false
+            },
+            {
+                id: 'schedule',
+                step: '៥. កាលវិភាគ',
+                type: 'core',
+                title: 'កាលវិភាគ & វត្តមាន',
+                sub: 'ម៉ោងសិក្សាប្រចាំថ្ងៃ និងវត្តមាន',
+                x: 680, y: 385,
+                darkStatus: false
+            },
+            {
+                id: 'profile',
+                step: '៦. គណនី',
+                type: 'core',
+                title: 'គណនីផ្ទាល់ខ្លួន',
+                sub: 'ព័ត៌មានសិស្ស ការកំណត់ & ចាកចេញ',
+                x: 680, y: 545,
+                darkStatus: false
+            },
+            {
+                id: 'edit_profile',
+                step: '៦.១ កែប្រែ',
+                type: 'sub',
+                title: 'កែប្រែព័ត៌មានផ្ទាល់ខ្លួន',
+                sub: 'ប្តូរឈ្មោះ រូបភាព និងលេខទូរស័ព្ទ',
+                x: 355, y: 545,
+                darkStatus: false
+            }
+        ];
+
+        // Directional connections between screens
+        const EDGES = [
+            { from: 'splash', to: 'login', label: 'ចាប់ផ្តើមប្រើ', lx: 132, ly: 185 },
+            { from: 'login', to: 'forgot', label: 'ភ្លេចលេខសម្ងាត់', lx: 132, ly: 405, dashed: true },
+            { from: 'forgot', to: 'login', label: 'រក្សាទុករួច', lx: 215, ly: 405, offset: 22, dashed: true },
+            { from: 'login', to: 'home', label: 'ចូលជោគជ័យ', lx: 292, ly: 275 },
+            { from: 'home', to: 'notifications', label: 'ចុចកណ្តឹង', lx: 452, ly: 185 },
+            { from: 'home', to: 'courses', label: 'មេរៀន', lx: 590, ly: 145 },
+            { from: 'courses', to: 'lesson_detail', label: 'ជ្រើសមេរៀន', lx: 777, ly: 182 },
+            { from: 'home', to: 'schedule', label: 'កាលវិភាគ', lx: 605, ly: 350 },
+            { from: 'home', to: 'profile', label: 'គណនី', lx: 585, ly: 455 },
+            { from: 'profile', to: 'edit_profile', label: 'កែប្រែ', lx: 615, ly: 585 },
+            { from: 'profile', to: 'login', label: 'ចាកចេញ', lx: 265, ly: 495, dashed: true }
+        ];
+
+        // App State
+        let currentScreenId = 'splash';
+        let selectedCourse = {
+            title: 'ការអភិវឌ្ឍន៍កម្មវិធីទូរស័ព្ទ (Mobile UI/UX)',
+            teacher: 'សាស្ត្រាចារ្យ សុខ វិសាល',
+            progress: 75,
+            lessons: '៩/១២ មេរៀន'
+        };
+        let userData = {
+            name: 'ចាន់ សុវណ្ណារី',
+            id: 'STU-2026-089',
+            major: 'វិទ្យាសាស្ត្រកុំព្យូទ័រ (ឆ្នាំទី៣)',
+            phone: '012 345 678'
+        };
+
+        // ==========================================
+        // 2. NAVIGATION DIAGRAM RENDERING
+        // ==========================================
+        function initDiagram() {
+            const board = document.getElementById('flowBoard');
+            const svg = document.getElementById('flowSvg');
+
+            // Render Nodes
+            SCREENS.forEach(screen => {
+                const node = document.createElement('div');
+                node.className = 'flow-node';
+                node.id = `node-${screen.id}`;
+                node.style.left = `${screen.x}px`;
+                node.style.top = `${screen.y}px`;
+                node.onclick = () => navigateTo(screen.id, true);
+
+                let badgeClass = '';
+                if (screen.type === 'auth') badgeClass = 'auth';
+                if (screen.type === 'core') badgeClass = 'core';
+                if (screen.type === 'sub') badgeClass = 'sub';
+
+                node.innerHTML = `
+                    <div class="node-top">
+                        <span class="node-step ${badgeClass}">${screen.step}</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                    </div>
+                    <div class="node-title">${screen.title}</div>
+                    <div class="node-sub">${screen.sub}</div>
+                `;
+                board.appendChild(node);
+            });
+
+            // Render SVG Paths & Labels
+            EDGES.forEach((edge, idx) => {
+                const fromNode = SCREENS.find(s => s.id === edge.from);
+                const toNode = SCREENS.find(s => s.id === edge.to);
+                const pathData = computeConnectorPath(fromNode, toNode, edge);
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', pathData);
+                path.setAttribute('id', `edge-${idx}`);
+                path.setAttribute('data-from', edge.from);
+                path.setAttribute('data-to', edge.to);
+                path.setAttribute('class', `flow-edge ${edge.dashed ? 'dashed' : ''}`);
+                path.setAttribute('marker-end', 'url(#arrow-default)');
+                svg.appendChild(path);
+
+                const label = document.createElement('div');
+                label.className = 'edge-label-pill';
+                label.id = `edge-label-${idx}`;
+                label.style.left = `${edge.lx}px`;
+                label.style.top = `${edge.ly}px`;
+                label.textContent = edge.label;
+                board.appendChild(label);
+            });
+        }
+
+        function computeConnectorPath(from, to, edge) {
+            const w = 195;
+            const h = 84;
+            const fx = from.x + w / 2;
+            const fy = from.y + h / 2;
+            const tx = to.x + w / 2;
+            const ty = to.y + h / 2;
+
+            // Special clean routing for specific pairs
+            if (edge.from === 'profile' && edge.to === 'login') {
+                return `M ${from.x} ${from.y + 62} C 260 607, 250 320, ${to.x + w} ${to.y + 65}`;
+            }
+            if (edge.from === 'forgot' && edge.to === 'login') {
+                return `M ${from.x + 145} ${from.y} L ${to.x + 145} ${to.y + h}`;
+            }
+            if (edge.from === 'login' && edge.to === 'forgot') {
+                return `M ${from.x + 65} ${from.y + h} L ${to.x + 65} ${to.y}`;
+            }
+
+            // Horizontal vs Vertical dominant
+            const dx = tx - fx;
+            const dy = ty - fy;
+
+            if (Math.abs(dx) > Math.abs(dy)) {
+                const startX = dx > 0 ? from.x + w : from.x;
+                const endX = dx > 0 ? to.x : to.x + w;
+                const midX = (startX + endX) / 2;
+                return `M ${startX} ${fy} C ${midX} ${fy}, ${midX} ${ty}, ${endX} ${ty}`;
+            } else {
+                const startY = dy > 0 ? from.y + h : from.y;
+                const endY = dy > 0 ? to.y : to.y + h;
+                const midY = (startY + endY) / 2;
+                return `M ${fx} ${startY} C ${fx} ${midY}, ${tx} ${midY}, ${tx} ${endY}`;
+            }
+        }
+
+        function highlightDiagram(screenId) {
+            // Update active node styling
+            document.querySelectorAll('.flow-node').forEach(el => el.classList.remove('active'));
+            const activeNode = document.getElementById(`node-${screenId}`);
+            if (activeNode) activeNode.classList.add('active');
+
+            // Update edges
+            EDGES.forEach((edge, idx) => {
+                const path = document.getElementById(`edge-${idx}`);
+                const label = document.getElementById(`edge-label-${idx}`);
+                path.classList.remove('active-out', 'active-in');
+                label.classList.remove('highlight');
+                path.setAttribute('marker-end', 'url(#arrow-default)');
+
+                if (edge.from === screenId) {
+                    path.classList.add('active-out');
+                    path.setAttribute('marker-end', 'url(#arrow-out)');
+                    label.classList.add('highlight');
+                } else if (edge.to === screenId) {
+                    path.classList.add('active-in');
+                    path.setAttribute('marker-end', 'url(#arrow-in)');
+                }
+            });
+        }
+
+        // ==========================================
+        // 3. MOBILE APP SCREEN TEMPLATES (KHMER UI)
+        // ==========================================
+        function getScreenHTML(screenId, isMini = false) {
+            switch (screenId) {
+                case 'splash':
+                    return `
+                        <div style="flex:1; background: linear-gradient(160deg, #4338ca 0%, #3b82f6 100%); color:white; padding: 28px 20px; display:flex; flex-direction:column; justify-content:space-between; text-align:center;">
+                            <div style="margin-top: 34px;">
+                                <div style="width:76px; height:76px; background:rgba(255,255,255,0.18); backdrop-filter:blur(8px); border-radius:24px; margin:0 auto 18px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,0.3);">
+                                    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2">
+                                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                                        <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                                    </svg>
+                                </div>
+                                <h2 style="font-size:1.35rem; font-weight:800; margin-bottom:8px;">សាលាឌីជីថលខ្មែរ</h2>
+                                <p style="font-size:0.82rem; opacity:0.9; line-height:1.5;">
+                                    ប្រព័ន្ធគ្រប់គ្រងការសិក្សា មេរៀនអនឡាញ និងកាលវិភាគដ៏ឆ្លាតវៃសម្រាប់សិស្ស-និស្សិត
+                                </p>
+                            </div>
+
+                            <div style="background:rgba(255,255,255,0.12); border-radius:16px; padding:14px; text-align:left; font-size:0.78rem;">
+                                <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                                    <span>✅</span> <span>តាមដានមេរៀន និងពិន្ទុប្រឡងភ្លាមៗ</span>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <span>📅</span> <span>ពិនិត្យកាលវិភាគ និងវត្តមានប្រចាំថ្ងៃ</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <button class="app-btn" style="background:white; color:#3730a3;" onclick="navigateTo('login')">
+                                    ចាប់ផ្តើមប្រើប្រាស់
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                                </button>
+                                <p style="font-size:0.7rem; opacity:0.75; margin-top:10px;">ជំនាន់ 2.4.0 • ភាសាខ្មែរ</p>
+                            </div>
+                        </div>
+                    `;
+
+                case 'login':
+                    return `
+                        <div style="flex:1; padding: 20px 18px; display:flex; flex-direction:column; justify-content:space-between; background:#ffffff;">
+                            <div>
+                                <button class="app-back-btn" onclick="navigateTo('splash')" title="ត្រឡប់ក្រោយ">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                                </button>
+                                <div style="margin-top:18px; margin-bottom:20px;">
+                                    <span style="font-size:0.72rem; font-weight:700; color:var(--primary); background:var(--primary-light); padding:4px 10px; border-radius:999px;">សូមស្វាគមន៍មកកាន់ប្រព័ន្ធ</span>
+                                    <h2 style="font-size:1.28rem; font-weight:800; margin-top:8px;">ចូលប្រើប្រាស់គណនី</h2>
+                                    <p style="font-size:0.78rem; color:var(--text-muted);">សូមបញ្ចូលអត្តលេខសិស្ស ឬលេខទូរស័ព្ទរបស់អ្នក</p>
+                                </div>
+
+                                <div class="app-input-group">
+                                    <label>អត្តលេខសិស្ស ឬលេខទូរស័ព្ទ</label>
+                                    <input class="app-input" type="text" value="012 345 678" />
+                                </div>
+
+                                <div class="app-input-group">
+                                    <label>ពាក្យសម្ងាត់</label>
+                                    <input class="app-input" type="password" value="••••••••" />
+                                </div>
+
+                                <div style="text-align:right; margin-bottom:18px;">
+                                    <button onclick="navigateTo('forgot')" style="background:none; border:none; color:var(--primary); font-size:0.78rem; font-weight:700; cursor:pointer;">
+                                        ភ្លេចពាក្យសម្ងាត់?
+                                    </button>
+                                </div>
+
+                                <button class="app-btn app-btn-primary" onclick="navigateTo('home')">
+                                    ចូលប្រើប្រាស់
+                                </button>
+                            </div>
+
+                            <div style="text-align:center; padding-top:14px; border-top:1px solid #f1f5f9;">
+                                <p style="font-size:0.76rem; color:var(--text-muted);">
+                                    មិនទាន់មានគណនីមែនទេ? <span style="color:var(--primary); font-weight:700; cursor:pointer;" onclick="showToast('ទាក់ទងការិយាល័យសិក្សាដើម្បីចុះឈ្មោះ')">ចុះឈ្មោះថ្មី</span>
+                                </p>
+                            </div>
+                        </div>
+                    `;
+
+                case 'forgot':
+                    return `
+                        <div style="flex:1; padding: 20px 18px; display:flex; flex-direction:column; justify-content:space-between; background:#ffffff;">
+                            <div>
+                                <button class="app-back-btn" onclick="navigateTo('login')">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                                </button>
+                                <div style="margin-top:20px; margin-bottom:20px;">
+                                    <div style="width:48px; height:48px; border-radius:14px; background:#fef3c7; color:#d97706; display:flex; align-items:center; justify-content:center; margin-bottom:12px;">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    </div>
+                                    <h2 style="font-size:1.2rem; font-weight:800;">កំណត់ពាក្យសម្ងាត់ឡើងវិញ</h2>
+                                    <p style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">បញ្ចូលលេខទូរស័ព្ទដើម្បីទទួលលេខកូដ OTP ៦ ខ្ទង់</p>
+                                </div>
+
+                                <div class="app-input-group">
+                                    <label>លេខទូរស័ព្ទដែលបានចុះឈ្មោះ</label>
+                                    <input class="app-input" type="text" value="012 345 678" />
+                                </div>
+
+                                <div class="app-input-group">
+                                    <label>លេខកូដ OTP (បញ្ជូនរួចរាល់)</label>
+                                    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px;">
+                                        <input class="app-input" style="text-align:center; font-weight:700;" value="4" />
+                                        <input class="app-input" style="text-align:center; font-weight:700;" value="8" />
+                                        <input class="app-input" style="text-align:center; font-weight:700;" value="2" />
+                                        <input class="app-input" style="text-align:center; font-weight:700;" value="9" />
+                                    </div>
+                                </div>
+
+                                <div class="app-input-group">
+                                    <label>ពាក្យសម្ងាត់ថ្មី</label>
+                                    <input class="app-input" type="password" value="••••••••" />
+                                </div>
+                            </div>
+
+                            <button class="app-btn app-btn-primary" onclick="showToast('កំណត់ពាក្យសម្ងាត់ថ្មីជោគជ័យ!'); navigateTo('login')">
+                                រក្សាទុក និងត្រឡប់ទៅចូលប្រើ
+                            </button>
+                        </div>
+                    `;
+
+                case 'home':
+                    return `
+                        <div style="flex:1; display:flex; flex-direction:column; background:#f8fafc;">
+                            <!-- Top Hero Banner -->
+                            <div style="background:linear-gradient(135deg, #4f46e5, #0ea5e9); color:white; padding:14px 16px 20px; border-bottom-left-radius:24px; border-bottom-right-radius:24px;">
+                                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+                                    <div style="display:flex; align-items:center; gap:10px;" onclick="navigateTo('profile')" style="cursor:pointer;">
+                                        <div style="width:40px; height:40px; border-radius:50%; background:white; color:var(--primary); font-weight:800; display:flex; align-items:center; justify-content:center;">ចស</div>
+                                        <div>
+                                            <div style="font-size:0.72rem; opacity:0.85;">សួស្តីពេលរសៀល 👋</div>
+                                            <div style="font-size:0.92rem; font-weight:700;">${userData.name}</div>
+                                        </div>
+                                    </div>
+                                    <button onclick="navigateTo('notifications')" style="width:36px; height:36px; border-radius:12px; background:rgba(255,255,255,0.2); border:none; color:white; display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                        <span style="position:absolute; top:7px; right:8px; width:8px; height:8px; background:#ef4444; border-radius:50%; border:1.5px solid white;"></span>
+                                    </button>
+                                </div>
+
+                                <!-- Summary Stats -->
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                    <div style="background:rgba(255,255,255,0.16); border-radius:14px; padding:10px 12px;">
+                                        <div style="font-size:0.7rem; opacity:0.9;">វត្តមានសរុប</div>
+                                        <div style="font-size:1.15rem; font-weight:800;">96.5%</div>
+                                    </div>
+                                    <div style="background:rgba(255,255,255,0.16); border-radius:14px; padding:10px 12px;">
+                                        <div style="font-size:0.7rem; opacity:0.9;">មេរៀនបានបញ្ចប់</div>
+                                        <div style="font-size:1.15rem; font-weight:800;">18 / 24</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Body Content -->
+                            <div style="padding:14px 16px; flex:1; display:flex; flex-direction:column; gap:12px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <strong style="font-size:0.86rem;">ម៉ឺនុយរហ័ស</strong>
+                                    <span style="font-size:0.72rem; color:var(--primary); font-weight:600;">ឆមាសទី ២</span>
+                                </div>
+
+                                <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+                                    <div class="app-card clickable" style="text-align:center; padding:10px 6px;" onclick="navigateTo('courses')">
+                                        <div style="font-size:1.25rem; margin-bottom:4px;">📚</div>
+                                        <div style="font-size:0.74rem; font-weight:700;">មេរៀន</div>
+                                    </div>
+                                    <div class="app-card clickable" style="text-align:center; padding:10px 6px;" onclick="navigateTo('schedule')">
+                                        <div style="font-size:1.25rem; margin-bottom:4px;">🗓️</div>
+                                        <div style="font-size:0.74rem; font-weight:700;">កាលវិភាគ</div>
+                                    </div>
+                                    <div class="app-card clickable" style="text-align:center; padding:10px 6px;" onclick="navigateTo('notifications')">
+                                        <div style="font-size:1.25rem; margin-bottom:4px;">🔔</div>
+                                        <div style="font-size:0.74rem; font-weight:700;">ដំណឹងថ្មី</div>
+                                    </div>
+                                </div>
+
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px;">
+                                    <strong style="font-size:0.86rem;">មេរៀនកំពុងសិក្សា</strong>
+                                    <span style="font-size:0.74rem; color:var(--primary); cursor:pointer; font-weight:600;" onclick="navigateTo('courses')">មើលទាំងអស់</span>
+                                </div>
+
+                                <div class="app-card clickable" onclick="navigateTo('lesson_detail')">
+                                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+                                        <span style="font-size:0.68rem; font-weight:700; color:var(--primary); background:var(--primary-light); padding:2px 8px; border-radius:6px;">UI/UX Design</span>
+                                        <span style="font-size:0.72rem; font-weight:700; color:var(--success);">75%</span>
+                                    </div>
+                                    <div style="font-size:0.84rem; font-weight:700; margin-bottom:4px;">ការរចនាផ្ទាំងអេក្រង់ App ទូរស័ព្ទ</div>
+                                    <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:8px;">មេរៀនទី ៩៖ លំហូរផ្ទាំងអេក្រង់ (Navigation Flow)</div>
+                                    <div style="height:6px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+                                        <div style="width:75%; height:100%; background:var(--primary);"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            ${renderBottomNav('home')}
+                        </div>
+                    `;
+
+                case 'notifications':
+                    return `
+                        <div style="flex:1; display:flex; flex-direction:column; background:#f8fafc;">
+                            <div class="app-header">
+                                <button class="app-back-btn" onclick="navigateTo('home')">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                                </button>
+                                <strong style="font-size:0.92rem;">ការជូនដំណឹង (៣)</strong>
+                                <span style="font-size:0.72rem; color:var(--primary); font-weight:600; cursor:pointer;" onclick="showToast('បានសម្គាល់ថាអានរួចទាំងអស់')">អានទាំងអស់</span>
+                            </div>
+
+                            <div style="padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+                                <div class="app-card clickable" style="border-left:4px solid var(--primary);" onclick="navigateTo('lesson_detail')">
+                                    <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-muted); margin-bottom:4px;">
+                                        <span style="color:var(--primary); font-weight:700;">មេរៀនថ្មី</span>
+                                        <span>១០ នាទីមុន</span>
+                                    </div>
+                                    <div style="font-size:0.82rem; font-weight:700; margin-bottom:3px;">បានបង្ហោះមេរៀនទី ៩៖ Navigation Flow</div>
+                                    <p style="font-size:0.74rem; color:var(--text-muted);">ចុចទីនេះដើម្បីទស្សនាវីដេអូ និងទាញយកឯកសារ PDF។</p>
+                                </div>
+
+                                <div class="app-card clickable" style="border-left:4px solid var(--warning);" onclick="navigateTo('schedule')">
+                                    <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-muted); margin-bottom:4px;">
+                                        <span style="color:#d97706; font-weight:700;">រំលឹកកាលវិភាគ</span>
+                                        <span>២ ម៉ោងមុន</span>
+                                    </div>
+                                    <div style="font-size:0.82rem; font-weight:700; margin-bottom:3px;">ម៉ោងសិក្សាបន្ទប់ Lab 302 នៅម៉ោង ២:០០ រសៀល</div>
+                                    <p style="font-size:0.74rem; color:var(--text-muted);">សូមត្រៀមកុំព្យូទ័រយួរដៃសម្រាប់ការអនុវត្តផ្ទាល់។</p>
+                                </div>
+
+                                <div class="app-card" style="opacity:0.85;">
+                                    <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-muted); margin-bottom:4px;">
+                                        <span style="font-weight:700;">រដ្ឋបាលសាលា</span>
+                                        <span>ម្សិលមិញ</span>
+                                    </div>
+                                    <div style="font-size:0.82rem; font-weight:700; margin-bottom:3px;">សេចក្តីជូនដំណឹងស្តីពីការប្រឡងពាក់កណ្តាលឆមាស</div>
+                                    <p style="font-size:0.74rem; color:var(--text-muted);">ការប្រឡងនឹងប្រព្រឹត្តទៅនៅសប្តាហ៍ក្រោយ។</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                case 'courses':
+                    return `
+                        <div style="flex:1; display:flex; flex-direction:column; background:#f8fafc;">
+                            <div class="app-header">
+                                <button class="app-back-btn" onclick="navigateTo('home')">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                                </button>
+                                <strong style="font-size:0.92rem;">មុខវិជ្ជា និងមេរៀន</strong>
+                                <div style="width:34px;"></div>
+                            </div>
+
+                            <div style="padding:14px 16px; flex:1; display:flex; flex-direction:column; gap:10px;">
+                                <div class="app-card clickable" onclick="selectAndOpenCourse('ការអភិវឌ្ឍន៍កម្មវិធីទូរស័ព្ទ (Mobile UI/UX)', 'សាស្ត្រាចារ្យ សុខ វិសាល', 75, '៩/១២ មេរៀន')">
+                                    <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                                        <span style="font-size:0.7rem; background:#eef2ff; color:var(--primary); padding:2px 8px; border-radius:6px; font-weight:700;">CS-304</span>
+                                        <span style="font-size:0.72rem; font-weight:700; color:var(--primary);">75%</span>
+                                    </div>
+                                    <div style="font-size:0.84rem; font-weight:700;">ការអភិវឌ្ឍន៍កម្មវិធីទូរស័ព្ទ (Mobile UI/UX)</div>
+                                    <div style="font-size:0.72rem; color:var(--text-muted); margin:4px 0 8px;">សាស្ត្រាចារ្យ សុខ វិសាល • ៩/១២ មេរៀន</div>
+                                    <div style="height:5px; background:#e2e8f0; border-radius:999px;"><div style="width:75%; height:100%; background:var(--primary); border-radius:999px;"></div></div>
+                                </div>
+
+                                <div class="app-card clickable" onclick="selectAndOpenCourse('ប្រព័ន្ធគ្រប់គ្រងទិន្នន័យ (Database System)', 'សាស្ត្រាចារ្យ លី ដារ៉ា', 90, '១១/១២ មេរៀន')">
+                                    <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                                        <span style="font-size:0.7rem; background:#dcfce7; color:#15803d; padding:2px 8px; border-radius:6px; font-weight:700;">CS-302</span>
+                                        <span style="font-size:0.72rem; font-weight:700; color:#15803d;">90%</span>
+                                    </div>
+                                    <div style="font-size:0.84rem; font-weight:700;">ប្រព័ន្ធគ្រប់គ្រងទិន្នន័យ (Database)</div>
+                                    <div style="font-size:0.72rem; color:var(--text-muted); margin:4px 0 8px;">សាស្ត្រាចារ្យ លី ដារ៉ា • ១១/១២ មេរៀន</div>
+                                    <div style="height:5px; background:#e2e8f0; border-radius:999px;"><div style="width:90%; height:100%; background:#10b981; border-radius:999px;"></div></div>
+                                </div>
+
+                                <div class="app-card clickable" onclick="selectAndOpenCourse('បណ្តាញកុំព្យូទ័រ និងសុវត្ថិភាព (Networking)', 'សាស្ត្រាចារ្យ កែវ មុនី', 50, '៦/១២ មេរៀន')">
+                                    <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                                        <span style="font-size:0.7rem; background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:6px; font-weight:700;">CS-308</span>
+                                        <span style="font-size:0.72rem; font-weight:700; color:#0369a1;">50%</span>
+                                    </div>
+                                    <div style="font-size:0.84rem; font-weight:700;">បណ្តាញកុំព្យូទ័រ និងសុវត្ថិភាព</div>
+                                    <div style="font-size:0.72rem; color:var(--text-muted); margin:4px 0 8px;">សាស្ត្រាចារ្យ កែវ មុនី • ៦/១២ មេរៀន</div>
+                                    <div style="height:5px; background:#e2e8f0; border-radius:999px;"><div style="width:50%; height:100%; background:#0ea5e9; border-radius:999px;"></div></div>
+                                </div>
+                            </div>
+
+                            ${renderBottomNav('courses')}
+                        </div>
+                    `;
+
+                case 'lesson_detail':
+                    return `
+                        <div style="flex:1; display:flex; flex-direction:column; background:#f8fafc;">
+                            <div class="app-header">
+                                <button class="app-back-btn" onclick="navigateTo('courses')">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                                </button>
+                                <strong style="font-size:0.88rem;">លម្អិតមេរៀន</strong>
+                                <div style="width:34px;"></div>
+                            </div>
+
+                            <div style="padding:14px 16px; flex:1; display:flex; flex-direction:column; gap:12px;">
+                                <!-- Video Player Mockup -->
+                                <div style="height:145px; border-radius:16px; background:linear-gradient(135deg, #1e293b, #334155); color:white; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; cursor:pointer;" onclick="showToast('កំពុងចាក់វីដេអូមេរៀន...')">
+                                    <div style="width:46px; height:46px; border-radius:50%; background:var(--primary); display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 6px rgba(79,70,229,0.3);">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                    </div>
+                                    <span style="font-size:0.72rem; margin-top:8px; opacity:0.9;">វីដេអូពន្យល់មេរៀន (24:15 នាទី)</span>
+                                </div>
+
+                                <div>
+                                    <h3 style="font-size:0.92rem; font-weight:800;">${selectedCourse.title}</h3>
+                                    <p style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">${selectedCourse.teacher} • ${selectedCourse.lessons}</p>
+                                </div>
+
+                                <div style="display:flex; flex-direction:column; gap:8px;">
+                                    <div class="app-card" style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between;">
+                                        <div>
+                                            <div style="font-size:0.78rem; font-weight:700;">១. គោលការណ៍រចនា UI/UX</div>
+                                            <div style="font-size:0.68rem; color:var(--success);">✔ បានបញ្ចប់</div>
+                                        </div>
+                                        <span style="font-size:0.72rem; color:var(--text-muted);">15:00</span>
+                                    </div>
+
+                                    <div class="app-card" style="padding:10px 12px; border-color:var(--primary); background:#f5f7ff; display:flex; align-items:center; justify-content:space-between;">
+                                        <div>
+                                            <div style="font-size:0.78rem; font-weight:700; color:var(--primary);">២. លំហូរផ្ទាំងអេក្រង់ (Navigation)</div>
+                                            <div style="font-size:0.68rem; color:var(--primary);">▶ កំពុងសិក្សា</div>
+                                        </div>
+                                        <span style="font-size:0.72rem; font-weight:700; color:var(--primary);">24:15</span>
+                                    </div>
+                                </div>
+
+                                <button class="app-btn app-btn-primary" style="margin-top:auto;" onclick="showToast('បានទាញយកឯកសារមេរៀន PDF រួចរាល់!')">
+                                    ទាញយកឯកសារមេរៀន (PDF)
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                case 'schedule':
+                    return `
+                        <div style="flex:1; display:flex; flex-direction:column; background:#f8fafc;">
+                            <div class="app-header">
+                                <button class="app-back-btn" onclick="navigateTo('home')">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                                </button>
+                                <strong style="font-size:0.92rem;">កាលវិភាគ និងវត្តមាន</strong>
+                                <div style="width:34px;"></div>
+                            </div>
+
+                            <div style="padding:14px 16px; flex:1; display:flex; flex-direction:column; gap:10px;">
+                                <!-- Day Selector -->
+                                <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; text-align:center;">
+                                    <div style="background:var(--primary); color:white; padding:8px 4px; border-radius:12px; font-size:0.72rem; font-weight:700;">ចន្ទ<br>១៤</div>
+                                    <div style="background:white; border:1px solid #e2e8f0; padding:8px 4px; border-radius:12px; font-size:0.72rem;">អង្គារ<br>១៥</div>
+                                    <div style="background:white; border:1px solid #e2e8f0; padding:8px 4px; border-radius:12px; font-size:0.72rem;">ពុធ<br>១៦</div>
+                                    <div style="background:white; border:1px solid #e2e8f0; padding:8px 4px; border-radius:12px; font-size:0.72rem;">ព្រហ<br>១៧</div>
+                                    <div style="background:white; border:1px solid #e2e8f0; padding:8px 4px; border-radius:12px; font-size:0.72rem;">សុក្រ<br>១៨</div>
+                                </div>
+
+                                <div class="app-card" style="border-left:4px solid var(--success);">
+                                    <div style="display:flex; justify-content:space-between; font-size:0.72rem; margin-bottom:4px;">
+                                        <span style="font-weight:700; color:var(--text-main);">08:00 - 11:00 ព្រឹក</span>
+                                        <span style="background:#dcfce7; color:#15803d; padding:1px 8px; border-radius:999px; font-weight:700;">មានវត្តមាន</span>
+                                    </div>
+                                    <div style="font-size:0.84rem; font-weight:700;">ប្រព័ន្ធគ្រប់គ្រងទិន្នន័យ (Database)</div>
+                                    <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">បន្ទប់ A-204 • សាស្ត្រាចារ្យ លី ដារ៉ា</div>
+                                </div>
+
+                                <div class="app-card" style="border-left:4px solid var(--primary);">
+                                    <div style="display:flex; justify-content:space-between; font-size:0.72rem; margin-bottom:4px;">
+                                        <span style="font-weight:700; color:var(--primary);">02:00 - 05:00 រសៀល</span>
+                                        <span style="background:var(--primary-light); color:var(--primary); padding:1px 8px; border-radius:999px; font-weight:700;">កំពុងសិក្សា</span>
+                                    </div>
+                                    <div style="font-size:0.84rem; font-weight:700;">ការអភិវឌ្ឍន៍កម្មវិធីទូរស័ព្ទ (UI/UX)</div>
+                                    <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">បន្ទប់ Lab-302 • សាស្ត្រាចារ្យ សុខ វិសាល</div>
+                                </div>
+
+                                <button class="app-btn app-btn-outline" style="margin-top:auto;" onclick="showToast('បានស្កេន QR វត្តមានជោគជ័យ!')">
+                                    ស្កេន QR កត់ត្រាវត្តមាន
+                                </button>
+                            </div>
+
+                            ${renderBottomNav('schedule')}
+                        </div>
+                    `;
+
+                case 'profile':
+                    return `
+                        <div style="flex:1; display:flex; flex-direction:column; background:#f8fafc;">
+                            <div class="app-header">
+                                <button class="app-back-btn" onclick="navigateTo('home')">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                                </button>
+                                <strong style="font-size:0.92rem;">គណនីផ្ទាល់ខ្លួន</strong>
+                                <div style="width:34px;"></div>
+                            </div>
+
+                            <div style="padding:16px; flex:1; display:flex; flex-direction:column; gap:12px;">
+                                <div class="app-card" style="text-align:center; padding:16px;">
+                                    <div style="width:62px; height:62px; border-radius:50%; background:linear-gradient(135deg, var(--primary), var(--secondary)); color:white; font-size:1.3rem; font-weight:800; display:flex; align-items:center; justify-content:center; margin:0 auto 10px;">
+                                        ចស
+                                    </div>
+                                    <h3 style="font-size:0.96rem; font-weight:800;">${userData.name}</h3>
+                                    <p style="font-size:0.74rem; color:var(--text-muted);">${userData.id} • ${userData.major}</p>
+                                </div>
+
+                                <div style="display:flex; flex-direction:column; gap:8px;">
+                                    <div class="app-card clickable" style="display:flex; align-items:center; justify-content:space-between;" onclick="navigateTo('edit_profile')">
+                                        <span style="font-size:0.82rem; font-weight:600;">✏️ កែប្រែព័ត៌មានផ្ទាល់ខ្លួន</span>
+                                        <span style="color:var(--text-muted);">›</span>
+                                    </div>
+                                    <div class="app-card clickable" style="display:flex; align-items:center; justify-content:space-between;" onclick="navigateTo('notifications')">
+                                        <span style="font-size:0.82rem; font-weight:600;">🔔 ការកំណត់ការជូនដំណឹង</span>
+                                        <span style="color:var(--text-muted);">›</span>
+                                    </div>
+                                    <div class="app-card clickable" style="display:flex; align-items:center; justify-content:space-between;" onclick="showToast('កំពុងប្រើប្រាស់ភាសាខ្មែរ (KM)')">
+                                        <span style="font-size:0.82rem; font-weight:600;">🌐 ភាសាកម្មវិធី (ខ្មែរ)</span>
+                                        <span style="color:var(--primary); font-size:0.74rem; font-weight:700;">ខ្មែរ</span>
+                                    </div>
+                                </div>
+
+                                <button class="app-btn app-btn-danger" style="margin-top:auto;" onclick="showToast('បានចាកចេញពីគណនី'); navigateTo('login')">
+                                    ចាកចេញពីប្រព័ន្ធ (Logout)
+                                </button>
+                            </div>
+
+                            ${renderBottomNav('profile')}
+                        </div>
+                    `;
+
+                case 'edit_profile':
+                    return `
+                        <div style="flex:1; display:flex; flex-direction:column; background:#ffffff;">
+                            <div class="app-header">
+                                <button class="app-back-btn" onclick="navigateTo('profile')">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                                </button>
+                                <strong style="font-size:0.92rem;">កែប្រែព័ត៌មាន</strong>
+                                <div style="width:34px;"></div>
+                            </div>
+
+                            <div style="padding:16px; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                                <div>
+                                    <div class="app-input-group">
+                                        <label>ឈ្មោះពេញ (ភាសាខ្មែរ)</label>
+                                        <input class="app-input" id="inputUserName" type="text" value="${userData.name}" />
+                                    </div>
+                                    <div class="app-input-group">
+                                        <label>ជំនាញសិក្សា</label>
+                                        <input class="app-input" id="inputUserMajor" type="text" value="${userData.major}" />
+                                    </div>
+                                    <div class="app-input-group">
+                                        <label>លេខទូរស័ព្ទទំនាក់ទំនង</label>
+                                        <input class="app-input" id="inputUserPhone" type="text" value="${userData.phone}" />
+                                    </div>
+                                </div>
+
+                                <button class="app-btn app-btn-primary" onclick="saveProfileChanges()">
+                                    រក្សាទុកការផ្លាស់ប្តូរ
+                                </button>
+                            </div>
+                        </div>
+                    `;
+            }
+        }
+
+        function renderBottomNav(activeTab) {
+            const tabs = [
+                { id: 'home', label: 'ទំព័រដើម', icon: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' },
+                { id: 'courses', label: 'មេរៀន', icon: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
+                { id: 'schedule', label: 'កាលវិភាគ', icon: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' },
+                { id: 'profile', label: 'គណនី', icon: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>' }
+            ];
+
+            return `
+                <div class="app-bottom-nav">
+                    ${tabs.map(t => `
+                        <button class="nav-tab ${activeTab === t.id ? 'active' : ''}" onclick="navigateTo('${t.id}')">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                ${t.icon}
+                            </svg>
+                            <span>${t.label}</span>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 4. INTERACTIVE STATE & NAVIGATION LOGIC
+        // ==========================================
+        function navigateTo(screenId, fromDiagram = false) {
+            currentScreenId = screenId;
+            const screenObj = SCREENS.find(s => s.id === screenId);
+            if (!screenObj) return;
+
+            // Update Simulator Viewport
+            const viewport = document.getElementById('appViewport');
+            const statusBar = document.getElementById('phoneStatusBar');
+            const label = document.getElementById('activeScreenLabel');
+
+            viewport.innerHTML = getScreenHTML(screenId);
+            viewport.scrollTop = 0;
+            label.textContent = `${screenObj.step.split('.')[0]}. ${screenObj.title}`;
+
+            // Adjust status bar color for dark hero screens
+            if (screenObj.darkStatus) {
+                statusBar.classList.add('light-text');
+                statusBar.style.background = screenId === 'splash' ? '#4338ca' : '#4f46e5';
+            } else {
+                statusBar.classList.remove('light-text');
+                statusBar.style.background = '#ffffff';
+            }
+
+            // Highlight in Navigation Diagram
+            highlightDiagram(screenId);
+
+            // Switch back to flow view if user clicked inside gallery
+            if (document.getElementById('galleryContainer').classList.contains('active')) {
+                switchWorkspaceMode('flow');
+            }
+        }
+
+        function selectAndOpenCourse(title, teacher, progress, lessons) {
+            selectedCourse = { title, teacher, progress, lessons };
+            navigateTo('lesson_detail');
+        }
+
+        function saveProfileChanges() {
+            const nameEl = document.getElementById('inputUserName');
+            const majorEl = document.getElementById('inputUserMajor');
+            const phoneEl = document.getElementById('inputUserPhone');
+            if (nameEl && nameEl.value.trim()) userData.name = nameEl.value.trim();
+            if (majorEl && majorEl.value.trim()) userData.major = majorEl.value.trim();
+            if (phoneEl && phoneEl.value.trim()) userData.phone = phoneEl.value.trim();
+            showToast('បានរក្សាទុកព័ត៌មានថ្មីជោគជ័យ!');
+            navigateTo('profile');
+        }
+
+        function switchWorkspaceMode(mode) {
+            const mainWorkspace = document.getElementById('mainWorkspace');
+            const galleryContainer = document.getElementById('galleryContainer');
+            const btnFlow = document.getElementById('btnViewFlow');
+            const btnGrid = document.getElementById('btnViewGrid');
+
+            if (mode === 'grid') {
+                mainWorkspace.style.display = 'none';
+                galleryContainer.classList.add('active');
+                btnGrid.classList.add('active');
+                btnFlow.classList.remove('active');
+                renderAllScreensGallery();
+            } else {
+                mainWorkspace.style.display = 'grid';
+                galleryContainer.classList.remove('active');
+                btnFlow.classList.add('active');
+                btnGrid.classList.remove('active');
+            }
+        }
+
+        function renderAllScreensGallery() {
+            const grid = document.getElementById('galleryGrid');
+            grid.innerHTML = SCREENS.map(screen => `
+                <div class="gallery-item">
+                    <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
+                        <span class="node-step">${screen.step}</span>
+                        <button onclick="navigateTo('${screen.id}')" style="background:var(--primary-light); color:var(--primary); border:none; padding:5px 10px; border-radius:8px; font-size:0.75rem; font-weight:700; cursor:pointer;">
+                            សាកល្បងផ្ទាំងនេះ ↗
+                        </button>
+                    </div>
+                    <div class="mini-phone" onclick="navigateTo('${screen.id}')" style="cursor:pointer;">
+                        <div class="mini-phone-body">
+                            ${getScreenHTML(screen.id, true)}
+                        </div>
+                    </div>
+                    <div style="text-align:center;">
+                        <div style="font-size:0.9rem; font-weight:700;">${screen.title}</div>
+                        <div style="font-size:0.76rem; color:var(--text-muted);">${screen.sub}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('studioToast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // Initialize on load
+        initDiagram();
+        navigateTo('splash');
+    </script>
+</body>
+</html>
